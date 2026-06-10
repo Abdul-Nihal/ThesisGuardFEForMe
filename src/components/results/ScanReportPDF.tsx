@@ -400,6 +400,20 @@ const ScanReportPDF = ({
     (typeof compliance?.compliant === "boolean" ? compliance.compliant : compErrorCount === 0) &&
     compErrorCount === 0 &&
     compStructuralCount === 0;
+  const screeningScore = typeof screening?.overall_score === "number" ? screening.overall_score : 0;
+  const screeningDecision = String(screening?.decision || "REVISE");
+  const screeningBreakdown = screening?.score_breakdown && typeof screening.score_breakdown === "object"
+    ? screening.score_breakdown
+    : {};
+  const screeningCriticalIssues = Array.isArray(screening?.critical_issues) ? screening.critical_issues : [];
+  const screeningPriorityFixes = Array.isArray(screening?.priority_fix_list) ? screening.priority_fix_list : [];
+  const screeningQualitySummary = {
+    strengths: Array.isArray(screening?.quality_summary?.strengths) ? screening.quality_summary.strengths : [],
+    weaknesses: Array.isArray(screening?.quality_summary?.weaknesses) ? screening.quality_summary.weaknesses : [],
+    top_3_risks_before_submission: Array.isArray(screening?.quality_summary?.top_3_risks_before_submission)
+      ? screening.quality_summary.top_3_risks_before_submission
+      : [],
+  };
 
   return (
   <Document>
@@ -560,13 +574,13 @@ const ScanReportPDF = ({
 
         <Text style={styles.title}>Thesis Screening Report</Text>
         <Text style={styles.subtitle}>
-          Document: {fileName} • Score: {screening.overall_score}/100 • Decision: {screening.decision.replace("_", " ")}
+          Document: {fileName} • Score: {screeningScore}/100 • Decision: {screeningDecision.replace("_", " ")}
         </Text>
 
         <View style={[styles.scoreSection, { flexDirection: "row", justifyContent: "center" }]}>
           <View style={{ alignItems: "center", marginRight: 30 }}>
-            <Text style={[styles.scoreValue, { color: getScreeningScoreColor(screening.overall_score) }]}>
-              {screening.overall_score}
+            <Text style={[styles.scoreValue, { color: getScreeningScoreColor(screeningScore) }]}> 
+              {screeningScore}
             </Text>
             <Text style={styles.scoreLabel}>Screening Score (out of 100)</Text>
           </View>
@@ -574,13 +588,13 @@ const ScanReportPDF = ({
             <Text style={{
               fontSize: 14,
               fontWeight: "bold",
-              color: getDecisionColor(screening.decision).text,
-              backgroundColor: getDecisionColor(screening.decision).bg,
+              color: getDecisionColor(screeningDecision).text,
+              backgroundColor: getDecisionColor(screeningDecision).bg,
               paddingHorizontal: 12,
               paddingVertical: 6,
               borderRadius: 6,
             }}>
-              {screening.decision.replace("_", " ")}
+              {screeningDecision.replace("_", " ")}
             </Text>
           </View>
         </View>
@@ -588,7 +602,7 @@ const ScanReportPDF = ({
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Rubric Breakdown</Text>
           {Object.entries(rubricLabels).map(([key, { label, maxScore }], i) => {
-            const cat = screening.score_breakdown[key];
+            const cat = (screeningBreakdown as Record<string, { score: number; notes: string[] }>)[key];
             if (!cat) return null;
             return (
               <View key={key} style={[styles.statRow, i % 2 === 1 ? styles.statRowAlt : {}]}>
@@ -601,12 +615,12 @@ const ScanReportPDF = ({
           })}
         </View>
 
-        {screening.critical_issues.length > 0 && (
+        {screeningCriticalIssues.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>
-              Critical Issues ({screening.critical_issues.length})
+              Critical Issues ({screeningCriticalIssues.length})
             </Text>
-            {screening.critical_issues.slice(0, 12).map((issue, i) => (
+            {screeningCriticalIssues.slice(0, 12).map((issue, i) => (
               <View key={i} style={[styles.complianceItem, {
                 borderLeftColor: getSeverityColor(
                   issue.severity === "Critical" ? "error" : issue.severity === "High" ? "warning" : "info"
@@ -636,12 +650,12 @@ const ScanReportPDF = ({
           </View>
         )}
 
-        {screening.priority_fix_list.length > 0 && (
+        {screeningPriorityFixes.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>
-              Priority Fixes ({screening.priority_fix_list.length})
+              Priority Fixes ({screeningPriorityFixes.length})
             </Text>
-            {screening.priority_fix_list.map((fix, i) => (
+            {screeningPriorityFixes.map((fix, i) => (
               <View key={i} style={[styles.statRow, { alignItems: "flex-start", paddingVertical: 8 }, i % 2 === 1 ? styles.statRowAlt : {}]}>
                 <Text style={{ fontSize: 11, fontWeight: "bold", color: "#9CA3AF", width: 20 }}>
                   {fix.priority_rank}.
@@ -658,29 +672,33 @@ const ScanReportPDF = ({
           </View>
         )}
 
-        {screening.quality_summary && (
+        {(
+          screeningQualitySummary.strengths.length > 0 ||
+          screeningQualitySummary.weaknesses.length > 0 ||
+          screeningQualitySummary.top_3_risks_before_submission.length > 0
+        ) && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Quality Summary</Text>
-            {screening.quality_summary.strengths.length > 0 && (
+            {screeningQualitySummary.strengths.length > 0 && (
               <View style={{ marginBottom: 8 }}>
                 <Text style={{ fontSize: 10, fontWeight: "bold", color: "#059669", marginBottom: 4 }}>Strengths</Text>
-                {screening.quality_summary.strengths.map((s, i) => (
+                {screeningQualitySummary.strengths.map((s, i) => (
                   <Text key={i} style={{ fontSize: 9, color: "#374151", marginBottom: 2 }}>✓ {s}</Text>
                 ))}
               </View>
             )}
-            {screening.quality_summary.weaknesses.length > 0 && (
+            {screeningQualitySummary.weaknesses.length > 0 && (
               <View style={{ marginBottom: 8 }}>
                 <Text style={{ fontSize: 10, fontWeight: "bold", color: "#DC2626", marginBottom: 4 }}>Weaknesses</Text>
-                {screening.quality_summary.weaknesses.map((w, i) => (
+                {screeningQualitySummary.weaknesses.map((w, i) => (
                   <Text key={i} style={{ fontSize: 9, color: "#374151", marginBottom: 2 }}>✗ {w}</Text>
                 ))}
               </View>
             )}
-            {screening.quality_summary.top_3_risks_before_submission.length > 0 && (
+            {screeningQualitySummary.top_3_risks_before_submission.length > 0 && (
               <View>
                 <Text style={{ fontSize: 10, fontWeight: "bold", color: "#D97706", marginBottom: 4 }}>Top Risks</Text>
-                {screening.quality_summary.top_3_risks_before_submission.map((r, i) => (
+                {screeningQualitySummary.top_3_risks_before_submission.map((r, i) => (
                   <Text key={i} style={{ fontSize: 9, color: "#374151", marginBottom: 2 }}>⚠ {r}</Text>
                 ))}
               </View>

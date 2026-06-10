@@ -3,10 +3,10 @@
  * Use when VITE_USE_SCAN_API is true to work fully with the local API.
  */
 
-// const DEFAULT_API = "http://localhost:5201";
-// const FALLBACK_API = "http://127.0.0.1:5201";
-const DEFAULT_API = "https://scanapi-latest-3.onrender.com";
-const FALLBACK_API = "https://scanapi-latest-3.onrender.com";
+const DEFAULT_API = "http://localhost:5201";
+const FALLBACK_API = "http://127.0.0.1:5201";
+// const DEFAULT_API = "https://scanapi-latest-3.onrender.com";
+// const FALLBACK_API = "https://scanapi-latest-3.onrender.com";
 let resolvedBaseUrl: string | null = null;
 
 const getBaseUrl = (): string => {

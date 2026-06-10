@@ -43,6 +43,39 @@ interface ScanData {
   degree_level: string | null;
 }
 
+function normalizeScreeningData(rawScreening: any) {
+  if (
+    !rawScreening ||
+    typeof rawScreening !== "object" ||
+    typeof rawScreening.overall_score !== "number" ||
+    typeof rawScreening.decision !== "string"
+  ) {
+    return null;
+  }
+
+  return {
+    overall_score: rawScreening.overall_score,
+    decision: rawScreening.decision,
+    score_breakdown:
+      rawScreening.score_breakdown && typeof rawScreening.score_breakdown === "object"
+        ? rawScreening.score_breakdown
+        : {},
+    critical_issues: Array.isArray(rawScreening.critical_issues) ? rawScreening.critical_issues : [],
+    priority_fix_list: Array.isArray(rawScreening.priority_fix_list) ? rawScreening.priority_fix_list : [],
+    quality_summary: {
+      strengths: Array.isArray(rawScreening.quality_summary?.strengths)
+        ? rawScreening.quality_summary.strengths
+        : [],
+      weaknesses: Array.isArray(rawScreening.quality_summary?.weaknesses)
+        ? rawScreening.quality_summary.weaknesses
+        : [],
+      top_3_risks_before_submission: Array.isArray(rawScreening.quality_summary?.top_3_risks_before_submission)
+        ? rawScreening.quality_summary.top_3_risks_before_submission
+        : [],
+    },
+  };
+}
+
 function getAiDetectionStatus(fullAnalysis: any): string | null {
   if (!fullAnalysis) return null;
   return fullAnalysis.ai_detection_status || null;
@@ -128,11 +161,7 @@ const ScanResultsPage = () => {
   const derivedErrorCount = violationRules.filter((r: any) => String(r?.severity || "").toUpperCase() === "ERROR").length;
   const derivedWarningCount = violationRules.filter((r: any) => String(r?.severity || "").toUpperCase() === "WARNING").length;
   const rawScreening = complianceData?.screening;
-  const hasValidScreening =
-    rawScreening &&
-    typeof rawScreening.overall_score === "number" &&
-    typeof rawScreening.decision === "string";
-  const screeningData = hasValidScreening ? rawScreening : null;
+  const screeningData = normalizeScreeningData(rawScreening);
   const complianceErrorCount =
     typeof complianceData?.error_count === "number" ? complianceData.error_count : derivedErrorCount;
   const complianceWarningCount =

@@ -14,8 +14,8 @@ export default defineConfig(({ mode }) => ({
     // In dev, /api/* is proxied to the Scan API so the app works without CORS or wrong port
     proxy: {
       "/api": {
-        // target: "http://localhost:5201",
-        target: "https://scanapi-latest-3.onrender.com",
+        target: "http://localhost:5201",
+        // target: "https://scanapi-latest-3.onrender.com",
         changeOrigin: true,
         timeout: 300000, // 5 min so /api/analysis/analyze (Ollama) does not get cut off
       },
